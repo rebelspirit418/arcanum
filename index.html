@@ -127,6 +127,14 @@ b{font-weight:600}
 .ad{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px;flex-wrap:wrap}.ad.cur{color:#fff}.ad.cur span:first-child::before{content:"● ";color:var(--red)}
 .logo .mark{width:84px;height:84px;display:block;margin:0 auto 18px;filter:drop-shadow(0 0 18px rgba(227,18,45,.45))}
 .om{display:flex;align-items:center;gap:10px}.minimark svg{display:block}
+.pcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.pcg div{background:#000;border:1px solid var(--line);border-top:2px solid var(--red);padding:12px 14px;border-radius:2px}
+.pcg span{display:block;color:var(--muted);font:500 11px var(--disp);letter-spacing:1.5px;text-transform:uppercase}
+.pcg b{display:block;font:400 18px var(--disp);color:#fff;margin:4px 0}.pcg small{color:var(--muted)}
+.ygg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.ygg div{background:#000;border:1px solid var(--line);border-left:2px solid #3a3a3a;padding:12px 14px;border-radius:2px}.ygg div.bad{border-left-color:var(--red)}
+.ygg h3{margin:0 0 4px;font:400 15px var(--disp);letter-spacing:1px;text-transform:uppercase;color:#fff}
+.ygg p{margin:0;font-size:14px}.ygg small{color:var(--muted);display:block;margin-top:4px}
 </style>
 </head>
 <body>
@@ -209,6 +217,7 @@ b{font-weight:600}
     <h2 class="ttl" data-v="vInTitle"></h2>
     <div class="in">
       <div class="form vform">
+        <label><span data-v="vCity"></span><select id="vcity" style="min-width:180px"></select></label>
         <label><span data-v="vCal"></span><select id="vcal"><option value="g"></option><option value="j"></option></select></label>
         <label><span data-v="vDate"></span><input id="vdate" type="text" value="01.01.2000" placeholder="ДД.ММ.ГГГГ" style="width:150px"></label>
         <label><span data-v="vTime"></span><input id="vtime" type="text" value="12:00:00" placeholder="ЧЧ:ММ:СС" style="width:130px"></label>
@@ -251,6 +260,16 @@ b{font-weight:600}
     <section class="box">
       <h2 class="ttl" data-v="vDashaTitle"></h2>
       <div class="in"><div id="vdasha"></div></div>
+    </section>
+
+    <section class="box">
+      <h2 class="ttl" data-v="vPanchTitle"></h2>
+      <div class="in"><div class="pcg" id="vpanch"></div></div>
+    </section>
+
+    <section class="box">
+      <h2 class="ttl" data-v="vYogTitle"></h2>
+      <div class="in"><div class="ygg" id="vyog"></div></div>
     </section>
 
     <section class="box method">
@@ -486,6 +505,7 @@ document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{L=b.dataset.
 $("go").onclick=run;
 applyLang();$("m").value=1;run();
 </script>
+<script src="jyotish-core.js"></script>
 <script>
 /* ===================== VEDIC: EPHEMERIS ===================== */
 const V=(()=>{
@@ -583,7 +603,7 @@ function varga(lon,n){const s=Math.floor(lon/30)%12,d=lon-30*s,odd=s%2===0,q=s%3
  case 30:g=odd?(d<5?0:d<10?10:d<18?8:d<25?2:6):(d<5?1:d<12?5:d<20?11:d<25?9:7);break;
  default:g=Math.floor(lon*n/30)}
  return {s:((g%12)+12)%12,deg}}
-const VV={ru:{vInTitle:"Данные рождения",vCal:"Календарь даты",vCalG:"Григорианский",vCalJ:"Юлианский",vDate:"Дата",vTime:"Время",vTz:"Часовой пояс",vLat:"Широта °  ′",vLon:"Долгота °  ′",vCalc:"Построить карту",
+const VV={ru:{vInTitle:"Данные рождения",vCity:"Город",cityNone:"— свои координаты —",vPanchTitle:"Панчанга при рождении",vYogTitle:"Йоги и доши",vCal:"Календарь даты",vCalG:"Григорианский",vCalJ:"Юлианский",vDate:"Дата",vTime:"Время",vTz:"Часовой пояс",vLat:"Широта °  ′",vLon:"Долгота °  ′",vCalc:"Построить карту",
  vChartsTitle:"Карты · D1 – D1000",vChartNote:"Северный стиль: дом 1 — верхний ромб, дома идут против часовой. Число в доме — номер знака. Можно выбрать любую варгу из списка или ввести свою Dn от 1 до 1000.",
  vPlTitle:"Положение планет",vVargTitle:"Все дробные карты",vStd:"Классические D1–D60",vExt:"Расширенные D72–D1000",
  vVargNote:"D1–D60 считаются по тем же правилам, что на vedic-horo.ru (Парашара). Карты выше D60 считаются циклическим методом (паривритти): знак = ⌊долгота × n / 30⌋ mod 12. Каждая доля D1000 — всего 1,8′: асцендент проходит её примерно за 7 секунд, поэтому карты выше D60 требуют точного до секунд времени рождения.",
@@ -599,7 +619,7 @@ const VV={ru:{vInTitle:"Данные рождения",vCal:"Календарь 
 <li><b>Дробные карты D1–D60</b> — по Парашаре, с теми же вариантами, что у vedic-horo.ru (D5 по схеме тримшамши равными долями, D6, D8, D11, D27 — циклически). <b>D72–D1000</b> — циклический метод паривритти.</li>
 <li><b>Вимшоттари-даша</b> — от положения Луны в накшатре, сидерический год = 365,2564 суток (как на vedic-horo.ru).</li></ol>
 <div class="warn">Широту и долготу вводите в градусах и минутах (например, 51°30′). Летнее время учитывайте в часовом поясе.</div>`},
- en:{vInTitle:"Birth data",vCal:"Date calendar",vCalG:"Gregorian",vCalJ:"Julian",vDate:"Date",vTime:"Time",vTz:"Time zone",vLat:"Latitude °  ′",vLon:"Longitude °  ′",vCalc:"Build chart",
+ en:{vInTitle:"Birth data",vCity:"City",cityNone:"— own coordinates —",vPanchTitle:"Panchanga at birth",vYogTitle:"Yogas and doshas",vCal:"Date calendar",vCalG:"Gregorian",vCalJ:"Julian",vDate:"Date",vTime:"Time",vTz:"Time zone",vLat:"Latitude °  ′",vLon:"Longitude °  ′",vCalc:"Build chart",
  vChartsTitle:"Charts · D1 – D1000",vChartNote:"North Indian style: house 1 is the top diamond, houses run counter-clockwise. The number in each house is the sign. Pick any varga or enter your own Dn from 1 to 1000.",
  vPlTitle:"Planetary positions",vVargTitle:"All divisional charts",vStd:"Classical D1–D60",vExt:"Extended D72–D1000",
  vVargNote:"D1–D60 use the same rules as vedic-horo.ru (Parashara). Charts above D60 use the cyclic (parivritti) method: sign = ⌊longitude × n / 30⌋ mod 12. One D1000 division is only 1.8′ — the ascendant crosses it in about 7 seconds, so charts above D60 need a birth time accurate to the second.",
@@ -629,7 +649,14 @@ function vParse(){
  if(m<1||m>12||d<1||d>31||h>23||mi>59||se>59||Math.abs(lat)>=90||Math.abs(lon)>180||isNaN(lat)||isNaN(lon))return null;
  const jul=$v("vcal").value==="j";const jd=V.jdOf(y,m,d,h+mi/60+se/3600-tzv,jul);
  return {jd,lat,lon,jul,tz:tzv}}
-function vCalc(){const p=vParse();$v("verr").textContent="";if(!p){$v("verr").textContent=VV[L].badIn;$v("vout").hidden=true;return}
+function vCityFill(){const c=JC.CITIES[+$v("vcity").value];if(!c)return;
+ const lat=Math.abs(c[1]),lon=Math.abs(c[2]);
+ $v("vlatd").value=Math.floor(lat);$v("vlatm").value=Math.round((lat%1)*60);$v("vlats").value=c[1]<0?"S":"N";
+ $v("vlond").value=Math.floor(lon);$v("vlonm").value=Math.round((lon%1)*60);$v("vlons").value=c[2]<0?"W":"E";vCityTz()}
+function vCityTz(){const c=JC.CITIES[+$v("vcity").value];if(!c||$v("vcal").value==="j")return;
+ const dm=$v("vdate").value.trim().match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{3,4})$/),tm=$v("vtime").value.trim().match(/^(\d{1,2}):(\d{1,2})/);if(!dm||!tm)return;
+ try{const o=JC.tzOffset(c[3],+dm[3],+dm[2],+dm[1],+tm[1],+tm[2]);$v("vtz").value=(o<0?"-":"+")+Math.floor(Math.abs(o)/60)+":"+String(Math.abs(o)%60).padStart(2,"0")}catch(e){}}
+function vCalc(){if($v("vcity").value!=="")vCityTz();const p=vParse();$v("verr").textContent="";if(!p){$v("verr").textContent=VV[L].badIn;$v("vout").hidden=true;return}
  const pos=V.positions(p.jd,p.lat,p.lon),pre=V.positions(p.jd-0.5,p.lat,p.lon),post=V.positions(p.jd+0.5,p.lat,p.lon);
  const retro={};for(const k of ['Ma','Me','Ju','Ve','Sa']){let dl=post[k]-pre[k];if(dl>180)dl-=360;if(dl<-180)dl+=360;retro[k]=dl<0}retro.Ra=retro.Ke=true;
  VR={p,pos,retro};vRender()}
@@ -691,13 +718,19 @@ function vRender(){if(!VR)return;const {p,pos,retro}=VR,T=VV[L];
   let ad="",as=start;for(let j=0;j<9;j++){const l2=DLORD[(l0+i+j)%9],ln=len*DYRS[l2]/120,ae=as+ln,c2=now>=as&&now<ae;ad+=`<div class="ad${c2?' cur':''}"><span>${VPN[L][lord]} / ${VPN[L][l2]}</span><span class="mono">${fdate(as)} — ${fdate(ae)}</span></div>`;as=ae}
   dh+=`<details${cur?' open':''}><summary><span class="ball" style="background:${cur?'#e3122d':'#1a1a1a'};border:1px solid #333">${DYRS[lord]}</span><span>${VPN[L][lord]}</span><span class="mono small" style="margin-left:auto">${fdate(start)} — ${fdate(end)}${cur?' · '+T.now:''}</span></summary><div class="body">${ad}</div></details>`;start=end}
  $v("vdasha").innerHTML=dh;
+ const ms=(p.jd-2440587.5)*864e5,ps=Object.assign({},pos,{speed:{}});for(const k in retro)ps.speed[k]=retro[k]?-1:1;
+ $v("vpanch").innerHTML=JC.panchangCells(JC.panchang(pos,ms,p.lat,p.lon),L,NAK[L],Math.round(p.tz*60)).map(([a,b,c])=>`<div><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join("");
+ const yg=JC.yogas(ps),YG=JC.T[L].YG;
+ $v("vyog").innerHTML=yg.length?yg.map(y=>`<div class="${y[1]?"":"bad"}"><h3>${YG[y[0]][0]}</h3><p>${YG[y[0]][1]}</p><small>${L==="ru"?y[2]:y[3]}</small></div>`).join(""):`<p>${JC.T[L].none}</p>`;
  $v("vout").hidden=false}
-function vApplyLang(){document.querySelectorAll("[data-v]").forEach(el=>el.textContent=VV[L][el.dataset.v]);
+function vApplyLang(){{const v=$v("vcity").value;$v("vcity").innerHTML=`<option value="">${VV[L].cityNone}</option>`+JC.CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join("");$v("vcity").value=v}
+ document.querySelectorAll("[data-v]").forEach(el=>el.textContent=VV[L][el.dataset.v]);
  $v("vcal").options[0].textContent=VV[L].vCalG;$v("vcal").options[1].textContent=VV[L].vCalJ;
  for(const i of [1,2]){const s=$v("vsel"+i),v=s.value||(i===1?"1":"9");s.innerHTML=vOpts();s.value=v}
  $v("vmethod").innerHTML=VV[L].method;vRender()}
 for(const i of [1,2]){$v("vsel"+i).onchange=()=>VR&&drawSel(i);$v("vcust"+i).oninput=()=>VR&&drawSel(i)}
-$v("vgo").onclick=vCalc;
+$v("vgo").onclick=vCalc;$v("vcity").onchange=vCityFill;
+for(const id of ["vlatd","vlatm","vlats","vlond","vlonm","vlons"])$v(id).addEventListener("input",()=>{$v("vcity").value=""});
 
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));$("tab-arc").hidden=b.dataset.tab!=="arc";$("tab-ved").hidden=b.dataset.tab!=="ved";try{localStorage.setItem("arcTab",b.dataset.tab)}catch(e){}});
 try{const t=localStorage.getItem("arcTab");if(t==="ved")document.querySelector('.tabs button[data-tab=ved]').click()}catch(e){}
