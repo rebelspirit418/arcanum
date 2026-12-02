@@ -535,13 +535,21 @@ function helio(p,d){const q=EL[p],N=q[0]+q[1]*d,i=q[2]+q[3]*d,w=q[4]+q[5]*d,a=q[
 function earthSun(d){const w=282.9404+4.70935e-5*d,e=0.016709-1.151e-9*d,M=norm(356.0470+0.9856002585*d),E=kep(M,e),xv=cos(E)-e,yv=Math.sqrt(1-e*e)*sin(E),r=Math.hypot(xv,yv),lon=norm(Math.atan2(yv,xv)*R2D+w);return {x:r*cos(lon),y:r*sin(lon)}}
 function planet(p,d){const s=earthSun(d);let h=helio(p,d),dist=Math.hypot(h.x+s.x,h.y+s.y,h.z);h=helio(p,d-0.0057755183*dist);return norm(Math.atan2(h.y+s.y,h.x+s.x)*R2D)}
 const AY0=23.8418,AYR=1.396971; // Lahiri, calibrated to vedic-horo.ru
-function positions(jdUT,lat,lon){
+function positionsApprox(jdUT,lat,lon){
  const y=calOf(jdUT).y,jd=jdUT+deltaT(y)/86400,T=(jd-2451545)/36525,d=jd-2451543.5,n=nut(T),eps=obliq(T)+n.deps,ay=AY0+AYR*T+0.000308*T*T;
  const t={};const s=sun(T);t.Su=s.lon-20.4898/3600/s.R+n.dpsi;const m=moon(T);t.Mo=m.lon+n.dpsi;
  for(const p of ['Ma','Me','Ju','Ve','Sa'])t[p]=planet(p,d)+n.dpsi;t.Ra=m.node;t.Ke=m.node+180;
  const Tu=(jdUT-2451545)/36525,gmst=280.46061837+360.98564736629*(jdUT-2451545)+0.000387933*Tu*Tu-Tu**3/38710000,ramc=norm(gmst+n.dpsi*cos(eps)+lon);
  t.As=Math.atan2(cos(ramc),-(sin(ramc)*cos(eps)+Math.tan(lat*D2R)*sin(eps)))*R2D;
  const o={};for(const k in t)o[k]=norm(t[k]-ay);o.ay=ay;return o}
+// Swiss Ephemeris 2.10 (Moshier, точность <1″), Лахири, истинный узел
+const SEB={Su:0,Mo:1,Me:2,Ve:3,Ma:4,Ju:5,Sa:6,Ra:11};
+function positions(jdUT,lat,lon){
+ const s=window.SWE;if(!s)return positionsApprox(jdUT,lat,lon);
+ const o={};for(const k in SEB)o[k]=norm(s.calculatePosition(jdUT,SEB[k],4|256|65536).longitude);
+ o.Ke=norm(o.Ra+180);
+ o.As=norm(s.calculateHouses(jdUT,lat,lon,'W').ascendant-s.getAyanamsaExUt(jdUT,4));
+ o.ay=s.getAyanamsa(jdUT);return o}
 return {jdOf,calOf,positions,norm};
 })();
 
@@ -585,8 +593,8 @@ const VV={ru:{vInTitle:"Данные рождения",vCal:"Календарь 
  moonC:"Лунная карта",sunC:"Солнечная карта",custom:"Своя Dn…",ayan:"Аянамша (Лахири)",jd:"Юлианский день",gdate:"Григ. дата",jdate:"Юл. дата",
  md:"Махадаша",ad:"Антардаша",from:"с",to:"по",now:"сейчас",badIn:"Проверьте дату, время, пояс и координаты",
  method:`<ol><li><b>Время.</b> Местное время переводится во всемирное (UT) по часовому поясу, затем в эфемеридное (с поправкой ΔT). Дату можно ввести по григорианскому или юлианскому календарю — момент на небе от этого не меняется, меняется только запись даты.</li>
-<li><b>Планеты.</b> Солнце и Луна — по алгоритмам Миуса (Луна — 60 членов теории ELP), планеты — орбитальные элементы с возмущениями Юпитера и Сатурна, поправка на время света, нутация. Точность — порядка 1′.</li>
-<li><b>Сидерический зодиак.</b> Аянамша Лахири, откалиброванная по vedic-horo.ru. Раху — истинный узел, Кету — точка напротив.</li>
+<li><b>Планеты.</b> Swiss Ephemeris 2.10 (та же библиотека, что у Jagannatha Hora, Astro.com и большинства джйотиш-сервисов), режим Moshier: точность лучше 1″. Расчёт идёт прямо в браузере (WebAssembly), без сервера.</li>
+<li><b>Сидерический зодиак.</b> Аянамша Лахири в стандарте Swiss Ephemeris (SE_SIDM_LAHIRI). Асцендент — тропический минус истинная аянамша. Раху — истинный узел, Кету — точка напротив.</li>
 <li><b>Дома</b> — по целым знакам от асцендента, как на vedic-horo.ru. Караки — схема из 7 планет по градусу внутри знака.</li>
 <li><b>Дробные карты D1–D60</b> — по Парашаре, с теми же вариантами, что у vedic-horo.ru (D5 по схеме тримшамши равными долями, D6, D8, D11, D27 — циклически). <b>D72–D1000</b> — циклический метод паривритти.</li>
 <li><b>Вимшоттари-даша</b> — от положения Луны в накшатре, сидерический год = 365,2564 суток (как на vedic-horo.ru).</li></ol>
@@ -601,8 +609,8 @@ const VV={ru:{vInTitle:"Данные рождения",vCal:"Календарь 
  moonC:"Moon chart",sunC:"Sun chart",custom:"Custom Dn…",ayan:"Ayanamsa (Lahiri)",jd:"Julian Day",gdate:"Greg. date",jdate:"Jul. date",
  md:"Mahadasha",ad:"Antardasha",from:"from",to:"to",now:"now",badIn:"Check the date, time, zone and coordinates",
  method:`<ol><li><b>Time.</b> Local time is converted to UT using the time zone, then to ephemeris time (ΔT). The date may be entered in the Gregorian or Julian calendar — the moment in the sky stays the same, only the date label changes.</li>
-<li><b>Planets.</b> Sun and Moon by Meeus (Moon — 60 terms of ELP theory), planets by orbital elements with Jupiter–Saturn perturbations, light-time and nutation. Accuracy about 1′.</li>
-<li><b>Sidereal zodiac.</b> Lahiri ayanamsa calibrated to vedic-horo.ru. Rahu is the true node, Ketu the opposite point.</li>
+<li><b>Planets.</b> Swiss Ephemeris 2.10 (the library behind Jagannatha Hora, Astro.com and most Jyotish services), Moshier mode: better than 1″. Runs in the browser (WebAssembly), no server.</li>
+<li><b>Sidereal zodiac.</b> Lahiri ayanamsa, Swiss Ephemeris standard (SE_SIDM_LAHIRI). Ascendant = tropical minus true ayanamsa. Rahu is the true node, Ketu the opposite point.</li>
 <li><b>Houses</b> are whole signs from the ascendant, as on vedic-horo.ru. Karakas use the 7-planet scheme by degree within the sign.</li>
 <li><b>Divisional charts D1–D60</b> follow Parashara with the same variants as vedic-horo.ru (D5 as equal-part trimshamsha scheme, D6, D8, D11, D27 cyclic). <b>D72–D1000</b> use the cyclic parivritti method.</li>
 <li><b>Vimshottari dasha</b> from the Moon's nakshatra, sidereal year = 365.2564 days (as on vedic-horo.ru).</li></ol>
@@ -656,7 +664,7 @@ function drawSel(i){const sel=$v("vsel"+i),c=$v("vcust"+i);c.style.display=sel.v
  const title=sel.value==="c"?`D${n}`:"";$v("vchart"+i).innerHTML=(title?`<div class="small" style="text-align:center">${title}</div>`:"")+northChart(sel,n,lag)}
 function vRender(){if(!VR)return;const {p,pos,retro}=VR,T=VV[L];
  const c=V.calOf(p.jd);
- $v("vbase").innerHTML=`<div>${T.ayan}: <b>${fdm(pos.ay)}</b></div><div>${T.jd}: <b>${p.jd.toFixed(5)}</b></div><div>UT: <b>${fdate(p.jd)} ${String(Math.floor(((p.jd+0.5)%1)*24)).padStart(2,"0")}:${String(Math.floor(((p.jd+0.5)%1)*1440)%60).padStart(2,"0")}</b></div>`;
+ $v("vbase").innerHTML=`<div>${T.ayan}: <b>${fdm(pos.ay)}</b></div><div>${T.jd}: <b>${p.jd.toFixed(5)}</b></div><div>${L==='ru'?'Эфемериды':'Ephemeris'}: <b>${window.SWE?'Swiss Ephemeris '+SWE.version():(L==='ru'?'приближённые (Swiss Ephemeris не загрузился)':'approximate (Swiss Ephemeris failed to load)')}</b></div><div>UT: <b>${fdate(p.jd)} ${String(Math.floor(((p.jd+0.5)%1)*24)).padStart(2,"0")}:${String(Math.floor(((p.jd+0.5)%1)*1440)%60).padStart(2,"0")}</b></div>`;
  // table
  const kr=['Su','Mo','Ma','Me','Ju','Ve','Sa'].sort((a,b)=>(pos[b]%30)-(pos[a]%30));const kar={};kr.forEach((k,i)=>kar[k]=KAR[L][i]);
  const asS=Math.floor(pos.As/30);
@@ -694,6 +702,11 @@ $v("vgo").onclick=vCalc;
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));$("tab-arc").hidden=b.dataset.tab!=="arc";$("tab-ved").hidden=b.dataset.tab!=="ved";try{localStorage.setItem("arcTab",b.dataset.tab)}catch(e){}});
 try{const t=localStorage.getItem("arcTab");if(t==="ved")document.querySelector('.tabs button[data-tab=ved]').click()}catch(e){}
 vApplyLang();vCalc();
+</script>
+<script type="module">
+import {SwissEphemeris,SiderealMode} from './swe/swisseph-browser.js';
+try{const s=new SwissEphemeris();await s.init();s.setSiderealMode(SiderealMode.Lahiri);window.SWE=s;if(VR)vCalc()}
+catch(e){console.warn('Swiss Ephemeris не загрузился, используются приближённые эфемериды',e)}
 </script>
 </body>
 </html>
